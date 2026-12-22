@@ -1,0 +1,59 @@
+# NocoCRM, written by its installer and rewritten each time it runs. Settings live in .env next to this file:
+# the installer only adds what is missing there, so your changes stay. After changing them, run
+#   docker compose -f <this file> up -d
+# The application's own configuration (mail, logging, model services and the rest) is config/config.yml, written on
+# the first run and never rewritten. Change it there, then restart the application:
+#   docker compose -f <this file> restart nococrm
+name: nococrm
+services:
+  nococrm:
+    image: ${NOCOCRM_IMAGE}
+    restart: unless-stopped
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Runs as the user who installed it, so the files under data/storage belong to that user on Linux too.
+    user: '${NOCOCRM_UID}:${NOCOCRM_GID}'
+    ports:
+      - '${BIND}:${PORT}:13000'
+    # These win over the same settings in config.yml.
+    environment:
+      APP_CONFIG_FILE: /app/config/config.yml
+      APP_BASE_PATH: /
+      APP_PUBLIC_ORIGIN: ${PUBLIC_ORIGIN}
+      APP_DEFAULT_LOCALE: ${LOCALE}
+      # Builds the sample company, its people and their records once, on the first start, when true.
+      APP_SAMPLE_DATA: ${SAMPLE_DATA}
+      DB_DIALECT: postgres
+      DB_HOST: postgres
+      DB_PORT: '5432'
+      DB_DATABASE: nococrm
+      DB_USERNAME: nococrm
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      # Only used on the first start, while there is no user yet.
+      INITIAL_ADMIN_USERNAME: ${ADMIN_USERNAME}
+      INITIAL_ADMIN_EMAIL: ${ADMIN_EMAIL}
+      INITIAL_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    volumes:
+      - ./data/storage:/app/storage
+      # The directory rather than the file: an editor that saves by replacing the file would leave a file mount on
+      # the old one.
+      - ./config:/app/config:ro
+  # The application's database. POSTGRES_PASSWORD in .env sets the password only while data/postgres is empty;
+  # afterwards PostgreSQL keeps its own. Its port is not published.
+  postgres:
+    image: ${POSTGRES_IMAGE}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nococrm
+      POSTGRES_USER: nococrm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U nococrm -d nococrm']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data

@@ -1,0 +1,43 @@
+diff --git a/dist/lib/cli-pack.js b/dist/lib/cli-pack.js
+index dbe01deda4db5c9267ca277d7e8c48f2e7de9644..b4903e07c52edf45b624df185ae8269c905583ff 100644
+--- a/dist/lib/cli-pack.js
++++ b/dist/lib/cli-pack.js
+@@ -549,8 +549,8 @@ export async function packCli(options) {
+             const file = path.join(versionDir, name);
+             // macOS tar writes LIBARCHIVE.xattr headers that GNU tar warns about for every file. These packages need
+             // contents, executable modes and links, not the build machine's extended attributes or ownership.
+-            const { create } = await import('tar');
+-            create({ cwd: tree, file, gzip: true, portable: true, sync: true }, [
++            const { createSync } = await import('tar');
++            createSync({ cwd: tree, file, gzip: true, portable: true }, [
+                 bin,
+             ]);
+             targets[target] = {
+diff --git a/dist/tools/scripts/utils/pack-dist.mjs b/dist/tools/scripts/utils/pack-dist.mjs
+index 54ea81a5a98015da43d3a51095585b387eb77077..4b622614c1d93540978b0f824d6b8266562c13ca 100644
+--- a/dist/tools/scripts/utils/pack-dist.mjs
++++ b/dist/tools/scripts/utils/pack-dist.mjs
+@@ -19,7 +19,7 @@
+ import fs from 'node:fs';
+ import path from 'node:path';
+
+-import { create } from 'tar';
++import { createSync } from 'tar';
+
+ import { formatMegabytes } from './server-deps.mjs';
+
+@@ -85,13 +85,12 @@ const temporaryArchive = path.join(temporaryDirectory, 'dist.tar.gz');
+ // plausible-looking file that `tar -tzf` cannot read to the end. A truncated archive that reports success is the
+ // worst outcome available here, and the synchronous path costs about eight seconds.
+ try {
+-  create(
++  createSync(
+     {
+       cwd: rootDir,
+       file: temporaryArchive,
+       filter: includeEntry,
+       gzip: true,
+-      sync: true,
+       strict: true,
+     },
+     [

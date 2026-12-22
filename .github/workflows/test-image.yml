@@ -1,0 +1,61 @@
+name: Test the Docker image
+
+# Builds the linux/amd64 Docker image from the application's own Dockerfile and
+# installs it with scripts/get-nococrm/install.sh on the runner, PostgreSQL
+# included: the installation has to answer /api/healthz as NocoCRM and serve the
+# checked-out version. It runs on pull requests that change the image or the
+# installer, and by hand on any branch or tag.
+#
+# It pushes nothing. Releases are published as images by V3 Solution Image
+# (v3-solution-image.yml) in nocobase/nocobase, the way NocoBase Studio CE is,
+# with that repository's Docker Hub and Alibaba Cloud accounts; it builds and
+# starts the image again before pushing it. See .agents/rules/build-and-deploy.md.
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - Dockerfile.dockerignore
+      - scripts/get-nococrm/**
+      - .github/workflows/test-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - name: Build the linux/amd64 image
+        timeout-minutes: 45
+        run: docker buildx build --platform linux/amd64 --load --tag nococrm:test .
+      - name: Install it with install.sh and wait for it to answer
+        timeout-minutes: 15
+        env:
+          NOCOCRM_HOME: ${{ runner.temp }}/nococrm-test
+          NOCOCRM_PROJECT: nococrm-test
+          NOCOCRM_IMAGE: nococrm:test
+        run: |
+          sh scripts/get-nococrm/install.sh --port 13080
+          body=$(curl -fsS http://127.0.0.1:13080/api/healthz)
+          echo "$body"
+          echo "$body" | jq -e '.ok == true'
+          version=$(node -p "require('./package.json').version")
+          curl -fsS http://127.0.0.1:13080/ | grep -q "\"version\":\"$version\""
+      - name: Show the test installation's logs
+        if: failure()
+        run: docker compose -p nococrm-test -f "$RUNNER_TEMP/nococrm-test/compose.yml" --env-file "$RUNNER_TEMP/nococrm-test/.env" logs --no-color | tail -300
+      - name: Remove the test installation
+        if: always()
+        env:
+          NOCOCRM_HOME: ${{ runner.temp }}/nococrm-test
+          NOCOCRM_PROJECT: nococrm-test
+        run: sh scripts/get-nococrm/install.sh --uninstall --purge || true

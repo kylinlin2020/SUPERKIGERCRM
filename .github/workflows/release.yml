@@ -1,0 +1,129 @@
+name: Release
+
+# Releases NocoCRM from the Actions page: run it on main. It sets the next
+# version in package.json (scripts/ci/release-version.mjs: the last number
+# goes up by one unless a version is named), runs the checks a release
+# starts with on that very change, commits "Release <version>", tags it
+# v<version> and pushes both to main together, then deploys the release to
+# the Studios through deploy-studio.yml unless "deploy" is unticked. A check
+# that fails stops it before anything is pushed; a push to main meanwhile
+# makes the push fail rather than release something unchecked. A release not
+# deployed here is deployed later by running deploy-studio.yml on its tag.
+# Its Docker image is published by V3 Solution Image in nocobase/nocobase,
+# which the image job starts once the tag is pushed (see
+# .agents/rules/build-and-deploy.md).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release; empty for the current one with its last number increased by one (1.0.0-beta.86 → 1.0.0-beta.87)
+        type: string
+        required: false
+        default: ''
+      deploy:
+        description: Deploy the release to the Studios
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# One release at a time; a second waits rather than racing for the version.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    outputs:
+      tag: v${{ steps.version.outputs.version }}
+    steps:
+      # No credentials are left in the checkout while dependencies install
+      # and the checks run; only the push step is given the token.
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Set the version
+        id: version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: node scripts/ci/release-version.mjs "$REQUESTED_VERSION"
+      - name: Check the tag is new
+        env:
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            echo "::error::The tag $TAG already exists"
+            exit 1
+          fi
+      - uses: pnpm/action-setup@c336a2788d9774dccfdeb4823a5058ccc9f07453 # v4.3.0; packageManager selects pnpm
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The checks a release starts with (.agents/rules/build-and-deploy.md).
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test --maxWorkers=2 --passWithNoTests=false
+      - name: Commit, tag and push
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898299+github-actions[bot]@users.noreply.github.com'
+          git add package.json
+          git commit -m "Release $VERSION"
+          git tag "v$VERSION"
+          git push --atomic \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            HEAD:refs/heads/main "refs/tags/v$VERSION"
+          echo "Released $VERSION as v$VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+  # The public Docker image is published by V3 Solution Image in
+  # nocobase/nocobase, which holds the registry accounts. A tag pushed here
+  # starts nothing there, so this job starts it with SOLUTION_IMAGE_TOKEN, an
+  # organization secret that may run that repository's workflows (Actions:
+  # write on nocobase/nocobase), shared by the four Solutions. Without it the
+  # job only prints the command to run by hand. The same job is in every
+  # Solution's release; the deployment does not wait for it.
+  image:
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Start V3 Solution Image in nocobase/nocobase
+        env:
+          GH_TOKEN: ${{ secrets.SOLUTION_IMAGE_TOKEN }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          solution="${GITHUB_REPOSITORY#*/}"
+          if [ -z "$GH_TOKEN" ]; then
+            {
+              echo 'SOLUTION_IMAGE_TOKEN is not set; publish the Docker image from nocobase/nocobase by hand:'
+              echo
+              echo "    gh workflow run v3-solution-image.yml -R nocobase/nocobase -f solution=$solution -f tag=$TAG"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh workflow run v3-solution-image.yml -R nocobase/nocobase \
+            -f solution="$solution" -f tag="$TAG"
+          echo "Started V3 Solution Image for $solution $TAG: https://github.com/nocobase/nocobase/actions/workflows/v3-solution-image.yml" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: release
+    if: inputs.deploy
+    uses: ./.github/workflows/deploy-studio.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+      skip-checks: true
+    secrets: inherit

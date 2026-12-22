@@ -1,0 +1,117 @@
+diff --git a/dist/logs.js b/dist/logs.js
+index f38182c5d346e22c34260ab052437c1d05b4ccbd..239fd49c03ac0fbd5370030450caa66766a12ce4 100644
+--- a/dist/logs.js
++++ b/dist/logs.js
+@@ -6,7 +6,6 @@ import { Args, Flags } from '@oclif/core';
+ import { createReadStream } from 'node:fs';
+ import { mkdtemp, open, rm, stat } from 'node:fs/promises';
+ import path from 'node:path';
+-import { pipeline } from 'node:stream/promises';
+ import { AppCommand, UsageError } from './lib/command.js';
+ const MAX_INPUT = 512 * 1024 * 1024;
+ const CHUNK_BYTES = 4 * 1024 * 1024;
+@@ -43,7 +42,7 @@ const LEVELS = {
+ const compare = (a, b) => a.time.localeCompare(b.time) || a.source.localeCompare(b.source);
+ /** External sort: bounded chunks on local disk, one bounded head per merge source. No server session is loaded. */
+ export async function logsTimeline(options) {
+-    const { Parser } = await import('tar');
++    const { list } = await import('tar');
+     const { boundedLogLines, sanitizeLog } = await import('@nocobase/logging');
+     if (options.level && !(options.level in LEVELS))
+         throw new UsageError('Unknown minimum log level');
+@@ -80,8 +79,6 @@ export async function logsTimeline(options) {
+         buffer = [];
+         bufferBytes = 0;
+     };
+-    let parser;
+-    let consuming = Promise.resolve();
+     const consume = async (entry) => {
+         // Entries are never extracted. Reject links, special files and unsafe names even for this read-only operation.
+         if (!['File', 'OldFile', 'Directory'].includes(entry.type) ||
+@@ -96,10 +93,9 @@ export async function logsTimeline(options) {
+         if (entry.type === 'Directory' ||
+             !/\.(?:log|jsonl|stderr)$/.test(entry.path) ||
+             /(?:^|\/)(?:run\.json|events\.jsonl)$/.test(entry.path)) {
+-            entry.resume();
+             return;
+         }
+-        for await (const line of boundedLogLines(entry, 64 * 1024)) {
++        for await (const line of boundedLogLines(entry.body, 64 * 1024)) {
+             if (line === null) {
+                 omitted++;
+                 continue;
+@@ -144,16 +140,12 @@ export async function logsTimeline(options) {
+         }
+     };
+     try {
+-        parser = new Parser({
++        await list({
++            input: createReadStream(options.bundle, { highWaterMark: 32 * 1024 }),
+             strict: true,
+             maxMetaEntrySize: 64 * 1024,
+-            onReadEntry(entry) {
+-                consuming = consuming.then(() => consume(entry));
+-                void consuming.catch((error) => parser.abort(error instanceof Error ? error : new Error(String(error))));
+-            },
++            onEntry: consume,
+         });
+-        await pipeline(createReadStream(options.bundle, { highWaterMark: 32 * 1024 }), parser);
+-        await consuming;
+         await flush();
+         output = await open(options.out, 'wx', 0o600);
+         createdOutput = true;
+@@ -257,38 +249,28 @@ export function logsExportInput(options, now = new Date()) {
+ }
+ /** Read only bounded manifest metadata, never extract the archive or buffer log entries. */
+ async function exportManifest(bundle) {
+-    const { Parser } = await import('tar');
++    const { list } = await import('tar');
+     let result;
+-    let consuming = Promise.resolve();
+     let expanded = 0;
+-    const parser = new Parser({
++    await list({
++        input: createReadStream(bundle),
+         strict: true,
+         maxMetaEntrySize: 64 * 1024,
+-        onReadEntry(entry) {
+-            consuming = consuming.then(async () => {
+-                expanded += entry.size;
+-                if (expanded > MAX_INPUT ||
+-                    !['File', 'OldFile', 'Directory'].includes(entry.type) ||
+-                    entry.path.startsWith('/') ||
+-                    entry.path.includes('\\') ||
+-                    entry.path.split('/').includes('..'))
+-                    throw new UsageError('Invalid logs archive');
+-                if (entry.path !== 'manifest.json') {
+-                    entry.resume();
+-                    return;
+-                }
+-                if (result || entry.size > 2 * 1024 * 1024)
+-                    throw new UsageError('Invalid logs manifest');
+-                const chunks = [];
+-                for await (const chunk of entry)
+-                    chunks.push(Buffer.from(chunk));
+-                result = ManifestSchema.parse(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+-            });
+-            void consuming.catch((error) => parser.abort(error instanceof Error ? error : new Error(String(error))));
++        async onEntry(entry) {
++            expanded += entry.size;
++            if (expanded > MAX_INPUT ||
++                !['File', 'OldFile', 'Directory'].includes(entry.type) ||
++                entry.path.startsWith('/') ||
++                entry.path.includes('\\') ||
++                entry.path.split('/').includes('..'))
++                throw new UsageError('Invalid logs archive');
++            if (entry.path !== 'manifest.json')
++                return;
++            if (result || entry.size > 2 * 1024 * 1024)
++                throw new UsageError('Invalid logs manifest');
++            result = ManifestSchema.parse(JSON.parse(await entry.text()));
+         },
+     });
+-    await pipeline(createReadStream(bundle), parser);
+-    await consuming;
+     if (!result)
+         throw new UsageError('The export did not contain manifest.json');
+     return result;

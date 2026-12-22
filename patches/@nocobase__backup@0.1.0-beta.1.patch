@@ -1,0 +1,118 @@
+diff --git a/dist/archive.js b/dist/archive.js
+index 5a77bae2949e3cafa815cc908262abf090795295..a69486367d39705fee6bc9dbe1acf1494439ebe9 100644
+--- a/dist/archive.js
++++ b/dist/archive.js
+@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
+ import { dirname, join } from 'node:path';
+ import { createInterface } from 'node:readline';
+ import { Transform } from 'node:stream';
+-import { pipeline } from 'node:stream/promises';
++import { finished, pipeline } from 'node:stream/promises';
+ import { createGunzip } from 'node:zlib';
+ import { create, list } from 'tar';
+ import { z } from 'zod';
+@@ -152,69 +152,42 @@ async function unpack(file, directory, signal) {
+     const paths = new Set();
+     const directories = new Set();
+     const hash = createHash('sha256');
+-    const abort = new AbortController();
+-    const extractionSignal = signal
+-        ? AbortSignal.any([signal, abort.signal])
+-        : abort.signal;
+-    const writes = new Set();
+-    let writeError;
+-    const parser = list({
+-        strict: true,
+-        noResume: true,
+-        onReadEntry(entry) {
+-            const write = (async () => {
+-                const path = entry.path;
+-                const components = path.split('/');
+-                const allowed = path === 'manifest.json' ||
+-                    path === 'index.jsonl' ||
+-                    (components[0] === 'db' && components.length === 2) ||
+-                    (components[0] === 'files' && components.length >= 3);
+-                assertArchivePath(path);
+-                const parents = components
+-                    .slice(0, -1)
+-                    .map((_, index) => components.slice(0, index + 1).join('/'));
+-                if (!allowed ||
+-                    entry.type !== 'File' ||
+-                    paths.has(path) ||
+-                    directories.has(path) ||
+-                    parents.some((parent) => paths.has(parent))) {
+-                    throw new BackupError('BACKUP_UNSAFE_PATH', 'The archive contains an unsupported, duplicate, or unsafe entry.');
+-                }
+-                paths.add(path);
+-                for (const parent of parents)
+-                    directories.add(parent);
+-                const destination = join(directory, path);
+-                await mkdir(dirname(destination), { recursive: true, mode: 0o700 });
+-                await pipeline(entry, createWriteStream(destination, { flags: 'wx', mode: 0o600 }), { signal: extractionSignal });
+-            })()
+-                .catch((error) => {
+-                writeError ??= error;
+-                entry.resume();
+-                abort.abort();
+-            })
+-                .finally(() => {
+-                writes.delete(write);
+-            });
+-            writes.add(write);
++    const onEntry = async (entry) => {
++        const path = entry.path;
++        const components = path.split('/');
++        const allowed = path === 'manifest.json' ||
++            path === 'index.jsonl' ||
++            (components[0] === 'db' && components.length === 2) ||
++            (components[0] === 'files' && components.length >= 3);
++        assertArchivePath(path);
++        const parents = components
++            .slice(0, -1)
++            .map((_, index) => components.slice(0, index + 1).join('/'));
++        if (!allowed ||
++            entry.type !== 'File' ||
++            paths.has(path) ||
++            directories.has(path) ||
++            parents.some((parent) => paths.has(parent))) {
++            throw new BackupError('BACKUP_UNSAFE_PATH', 'The archive contains an unsupported, duplicate, or unsafe entry.');
++        }
++        paths.add(path);
++        for (const parent of parents)
++            directories.add(parent);
++        const destination = join(directory, path);
++        await mkdir(dirname(destination), { recursive: true, mode: 0o700 });
++        await pipeline(entry.body, createWriteStream(destination, { flags: 'wx', mode: 0o600 }), { signal });
++    };
++    await pipeline(createReadStream(file), new Transform({
++        transform(chunk, _encoding, callback) {
++            hash.update(chunk);
++            callback(null, chunk);
+         },
+-    });
+-    try {
+-        await pipeline(createReadStream(file), new Transform({
+-            transform(chunk, _encoding, callback) {
+-                hash.update(chunk);
+-                callback(null, chunk);
+-            },
+-        }), createGunzip(), parser, { signal: extractionSignal });
+-    }
+-    catch (error) {
+-        abort.abort();
+-        throw writeError ?? error;
+-    }
+-    finally {
+-        await Promise.all(writes);
+-    }
+-    if (writeError)
+-        throw writeError;
++    }), createGunzip(), async (input) => {
++        // tar stops at the end marker. Keep gunzip alive to validate its trailer
++        // and hash the entire compressed file, including any tar record padding.
++        await list({ input: input.iterator({ destroyOnReturn: false }), strict: true, onEntry });
++        await finished(input.resume(), { cleanup: true });
++    }, { signal });
+     return { paths, sha256: hash.digest('hex') };
+ }
+ function assertUnique(values) {

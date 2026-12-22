@@ -1,0 +1,336 @@
+import type { LocaleResource } from '@nocobase/i18n';
+import type settingsEnUS from '../system/settings-en-US.js';
+
+// The template's Settings copy (client/locales/system/settings-en-US.ts): the
+// prepared Users and Roles pages and the permission editor, in vi-VN.
+const settings: LocaleResource<typeof settingsEnUS> = {
+  listChanged: 'Danh sách đã thay đổi. Hãy thử lại.',
+  setup: {
+    title: 'Điều kiện tiên quyết của tính năng',
+    checking: 'Đang kiểm tra cấu hình hiện tại…',
+    checkAgain: 'Kiểm tra lại',
+    ready: 'Các điều kiện đã kiểm tra đều sẵn sàng.',
+    missing: 'Hãy xem lại các mục cấu hình bên dưới.',
+    manageMembers: 'Quản lý thành viên',
+    manageMembersFor: 'Quản lý thành viên của {{role}}',
+    unavailable: 'Hiện không thể kiểm tra. Hãy thử lại.',
+    signIn: 'Phiên của bạn đã hết hạn. Hãy đăng nhập lại để kiểm tra cấu hình.',
+    forbidden:
+      'Bạn không có quyền kiểm tra cấu hình này. Hãy liên hệ quản trị viên.',
+    invalid:
+      'Không thể xác minh điều kiện này. Hãy nhờ người duy trì ứng dụng kiểm tra cấu hình.',
+  },
+  permissionManagement: 'Quản lý quyền',
+  defaultAccess: {
+    noResourcesShort: 'Không có đối tượng nào để cấu hình',
+    scopeInvalid:
+      'Chọn một phạm vi dữ liệu hợp lệ hoặc hoàn tất các điều kiện lọc của nó.',
+    deleteChanged:
+      'Quy tắc này đã thay đổi hoặc bị gỡ bỏ. Danh sách đã được làm mới; hãy xem lại trước khi xóa.',
+    filterDescription:
+      'Áp dụng điều kiện vào bản nháp quy tắc này, rồi lưu quy tắc để chúng có hiệu lực.',
+    fieldLabels: { name: 'Tên', id: 'ID' },
+    delete: 'Xóa',
+    title: 'Phạm vi dữ liệu mặc định',
+    description:
+      'Bổ sung quyền truy cập dữ liệu cho người dùng có quyền thao tác, kết hợp với phạm vi do vai trò cấp và tuân theo các quy tắc hạn chế.',
+    manage: 'Quản lý phạm vi dữ liệu mặc định',
+    new: 'Phạm vi mặc định mới',
+    edit: 'Chi tiết phạm vi mặc định',
+    resource: 'Đối tượng nghiệp vụ',
+    chooseResource: 'Chọn một đối tượng nghiệp vụ',
+    action: 'Thao tác',
+    scope: 'Phạm vi dữ liệu',
+    scopes: 'Thao tác và phạm vi dữ liệu',
+    none: 'Không có phạm vi mặc định',
+    all: 'Tất cả bản ghi',
+    custom: 'Bộ lọc tùy chỉnh',
+    records: 'Bản ghi đã chọn ({{count}})',
+    retained: 'Giữ cấu hình hiện có',
+    search: 'Tìm đối tượng nghiệp vụ hoặc mã',
+    noResources:
+      'Mọi đối tượng nghiệp vụ hiện có đều đã có quy tắc mặc định, hoặc chưa có đối tượng nào để cấu hình.',
+    unsupported:
+      'Quy tắc này có cấu hình không có trong danh mục plugin hiện tại. Cấu hình được giữ nguyên và chỉ hiển thị để xem.',
+    changed:
+      'Quy tắc này đã thay đổi hoặc bị gỡ bỏ trong lúc bạn chỉnh sửa. Hãy tải lại trước khi lưu. Bản nháp của bạn chưa được lưu.',
+    duplicate:
+      'Mã hoặc đối tượng nghiệp vụ này đã có quy tắc mặc định. Hãy dùng mã khác hoặc sửa quy tắc hiện có.',
+    invalid:
+      'Cấu hình không được chấp nhận. Hãy kiểm tra đối tượng nghiệp vụ, thao tác và phạm vi dữ liệu.',
+    keyRequired: 'Nhập một mã khác options, subjects hoặc records.',
+    resourceRequired: 'Chọn một đối tượng nghiệp vụ.',
+    reload: 'Tải lại quy tắc',
+    saved: 'Đã lưu phạm vi mặc định “{{name}}”',
+    deleted: 'Đã xóa phạm vi mặc định “{{name}}”',
+    deleteTitle: 'Xóa phạm vi mặc định “{{name}}”?',
+    deleteHint:
+      'Thao tác này gỡ bỏ quyền truy cập cơ bản do quy tắc này cung cấp. Quyền do vai trò cấp và các quy tắc khác vẫn được giữ. Không thể hoàn tác.',
+    back: 'Quay lại phạm vi mặc định',
+    open: 'Xem / sửa',
+    kindBusiness: 'business operations',
+    kindTable: 'data table',
+    kindLabel: '{{title}} ({{kind}})',
+  },
+  scopeHintFor: 'Về phạm vi dữ liệu của {{name}}',
+  scopeExplanation:
+    'Mỗi phạm vi áp dụng cho dữ liệu tương ứng. Thao tác cũng phải vượt qua các bước kiểm tra quyền của nó.',
+  noAdditionalScopeHint:
+    'Vai trò này không thêm bản ghi nào. Quyền truy cập thực tế còn phụ thuộc vào các vai trò khác và các quy tắc mặc định, chia sẻ và hạn chế.',
+  systemToolsHint:
+    'Quản lý cấu hình hệ thống và công cụ. Hãy xem lại các khả năng mà mỗi thao tác bao gồm trước khi cấp quyền.',
+  userAccountsHint:
+    'Quản lý thông tin người dùng, bảo mật tài khoản và việc gán vai trò. Hãy xem xét riêng từng quyền.',
+  businessOperationsHint:
+    'Chọn các thao tác mà vai trò này được thực hiện và dữ liệu mà mỗi thao tác được dùng.',
+  roleAssignment: 'Gán vai trò',
+  accountSecurity: 'Bảo mật tài khoản',
+  userInformation: 'Thông tin người dùng',
+  unnamedPage: 'Trang chưa đặt tên ({{path}})',
+  revokeRoles: 'Thu hồi vai trò',
+  keyConflict: 'Mã vai trò này đã được sử dụng.',
+  userPermissions: 'Người dùng và tài khoản',
+  readUsers: 'Xem người dùng',
+  createUsers: 'Tạo người dùng',
+  updateUsers: 'Sửa người dùng',
+  inviteUsers: 'Mời người dùng',
+  deleteUsers: 'Xóa người dùng',
+  resetUserPassword: 'Đặt lại mật khẩu',
+  assignRole: 'Gán vai trò',
+
+  actionSaved: 'Đã cập nhật quyền truy cập của "{{name}}"',
+
+  identityConflict: 'Email hoặc tên người dùng này đã được sử dụng.',
+  signInAgain: 'Đăng nhập lại',
+
+  reload: 'Tải lại vai trò',
+  title: 'Cài đặt hệ thống',
+  home: {
+    empty: 'Chưa có cài đặt nào dành cho bạn.',
+  },
+  permissionManagementDescription:
+    'Đặt những gì mỗi vai trò có thể mở, thực hiện và dữ liệu có thể xem.',
+  users: 'Người dùng',
+  roles: 'Vai trò và quyền',
+  rolesDescription: 'Xác định những gì mỗi vai trò được truy cập và thực hiện.',
+  roleSearch: 'Tìm tên vai trò',
+  newUser: 'Người dùng mới',
+  newRole: 'Vai trò mới',
+  editRole: 'Sửa vai trò',
+  name: 'Tên',
+  username: 'Tên người dùng',
+  email: 'Email',
+  password: 'Mật khẩu ban đầu',
+  roleType: 'Loại vai trò',
+  roleName: 'Tên vai trò',
+  key: 'Mã',
+  status: 'Trạng thái',
+  actions: 'Thao tác',
+  actionsFor: 'Thao tác cho {{name}}',
+  all: 'Tất cả trạng thái',
+  enabled: 'Đã bật',
+  disabled: 'Đã tắt',
+  clear: 'Xóa bộ lọc',
+  noResults: 'Không có kết quả phù hợp',
+  clearHint: 'Hãy thử tìm kiếm khác hoặc xóa bộ lọc.',
+  noUsers: 'Chưa có người dùng',
+  noRoles: 'Chưa có vai trò',
+  create: 'Tạo',
+  edit: 'Sửa',
+  save: 'Lưu',
+  cancel: 'Hủy',
+  saving: 'Đang lưu…',
+  confirm: 'Xác nhận',
+  enable: 'Bật',
+  disable: 'Tắt',
+  revokeSessions: 'Thu hồi phiên',
+  created: 'Đã tạo người dùng "{{name}}"',
+  saved: 'Đã lưu "{{name}}"',
+  rolesSaved: 'Đã cập nhật vai trò của "{{name}}"',
+  required: 'Nhập giá trị cho trường này',
+  protected: 'Được bảo vệ',
+  custom: 'Tùy chỉnh',
+  protectedHint:
+    'Vai trò này được bảo vệ. Chỉ có thể thực hiện những thay đổi được cho phép rõ ràng.',
+  unsaved: 'Có thay đổi chưa lưu',
+  discardTitle: 'Hủy các thay đổi?',
+  discardHint: 'Các thay đổi chưa lưu của bạn sẽ bị mất.',
+  failed: 'Không thể hoàn tất yêu cầu. Hãy thử lại.',
+  retry: 'Thử lại',
+  loading: 'Đang tải',
+  denied: 'Bạn không có quyền truy cập. Hãy liên hệ quản trị viên.',
+  missing: 'Bản ghi này không tồn tại hoặc đã bị xóa.',
+  conflict:
+    'Yêu cầu xung đột với dữ liệu hiện tại. Hãy xem bản ghi mới nhất trước khi thử lại.',
+  sessionEnded: 'Phiên của bạn đã kết thúc. Hãy đăng nhập lại.',
+  previous: 'Trước',
+  next: 'Tiếp',
+  total_one: '{{count}} người dùng',
+  total_other: '{{count}} người dùng',
+  access: 'Quyền truy cập',
+  permissionSearch: 'Tìm danh mục, nhóm hoặc quyền',
+  enabledOnly: 'Chỉ mục đã bật',
+  noPermissions: 'Không có quyền nào để cấu hình',
+  permissionCategories: 'Danh mục quyền',
+  selectAllPermissions: 'Tất cả',
+  dataRanges: 'Phạm vi dữ liệu ({{count}})',
+  selectVisiblePermissions: 'Chọn các quyền đang hiển thị trong {{name}}',
+  permissionSummary: 'Đã bật {{enabled}}/{{total}}',
+  permissionAll: 'Tất cả',
+  permissionGranted: 'Đã cấp',
+  permissionUngranted: 'Chưa cấp',
+  permissionStatus: 'Trạng thái cấp quyền',
+  permissionClearSearch: 'Xóa tìm kiếm',
+  permissionCollapseAll: 'Thu gọn tất cả',
+  permissionExpandAll: 'Mở rộng tất cả',
+  preservedRecordScope: 'Giữ cấu hình hiện có',
+  noRecordScope: 'Dùng quy tắc mặc định',
+  permissionFilter: {
+    limit: 'Tối đa 20 điều kiện',
+    configure: 'Điều kiện',
+    title: 'Cấu hình bộ lọc bản ghi',
+    description:
+      'Áp dụng điều kiện vào bản nháp vai trò, rồi lưu vai trò để chúng có hiệu lực.',
+    all: 'Khớp tất cả điều kiện',
+    any: 'Khớp bất kỳ điều kiện nào',
+    field: 'Trường',
+    operator: 'Toán tử',
+    valueType: 'Kiểu giá trị',
+    value: 'Giá trị',
+    text: 'Văn bản',
+    number: 'Số',
+    boolean: 'Đúng/Sai',
+    true: 'Có',
+    false: 'Không',
+    add: 'Thêm điều kiện',
+    remove: 'Gỡ',
+    cancel: 'Hủy',
+    apply: 'Áp dụng',
+    invalid:
+      'Chọn các trường hợp lệ và điền đầy đủ giá trị. Cần ít nhất một điều kiện.',
+    advanced:
+      'Bộ lọc hiện có này dùng điều kiện nâng cao. Nó sẽ được giữ nguyên trừ khi bạn chủ động cấu hình lại.',
+    reconfigure: 'Cấu hình lại',
+    operators: {
+      $eq: 'Bằng',
+      $ne: 'Không bằng',
+      $includes: 'Chứa',
+      $gt: 'Lớn hơn',
+      $gte: 'Tối thiểu',
+      $lt: 'Nhỏ hơn',
+      $lte: 'Tối đa',
+      $empty: 'Trống',
+      $notEmpty: 'Không trống',
+    },
+  },
+  recordScope: 'Phạm vi bản ghi',
+  levelFor: 'Phạm vi của {{name}}',
+  editUserFor: 'Sửa {{name}}',
+  invalidRequest:
+    'Một số giá trị không hợp lệ. Hãy kiểm tra dữ liệu nhập hoặc bộ lọc rồi thử lại.',
+  expandPermissionGroup: 'Mở rộng {{name}}',
+  collapsePermissionGroup: 'Thu gọn {{name}}',
+  pagesOutsideNavigation: 'Trang ngoài thanh điều hướng',
+  configurationPermissions: 'Quyền cấu hình',
+  configurationPermissionsHint:
+    'Kiểm soát quyền truy cập và thao tác với thiết lập hệ thống, quản lý người dùng và cấu hình nghiệp vụ. Chỉ hiển thị các tính năng thực có của ứng dụng.',
+  permissionEmptyHint:
+    'Hãy nhờ nhà phát triển ứng dụng mở các quyền mà vai trò này có thể cấu hình.',
+  permissionReadOnlyHint: 'Các quyền này chỉ đọc.',
+  permissionManagedHint: 'Quyền này do ứng dụng quản lý.',
+  permissionSaveHint: 'Thay đổi quyền có hiệu lực sau khi lưu.',
+  // Template 2.0.0-beta.7: System and personal settings, Workflow
+  // management and the permission editor.
+  workflows: {
+    title: 'Quản lý quy trình',
+    description: 'Xem định nghĩa quy trình và lịch sử thực thi.',
+    definitions: 'Định nghĩa',
+    executions: 'Lần thực thi',
+    managementHint:
+      'Trong kho mã của dự án, hãy cho Agent biết quy trình bạn muốn tạo, sửa hoặc xóa.',
+    documentation: 'Xem tài liệu',
+    emptyExecutions: 'Chưa có lần thực thi quy trình nào được ghi lại.',
+  },
+  back: 'Quay lại',
+  navigation: 'Điều hướng cài đặt',
+  personal: {
+    title: 'Cài đặt cá nhân',
+    navigation: 'Điều hướng cài đặt cá nhân',
+    empty: 'Chưa có cài đặt cá nhân nào.',
+    appearance: {
+      title: 'Tùy chọn',
+      description:
+        'Giống các lựa chọn Ngôn ngữ và Giao diện trong menu tài khoản; chỉ áp dụng cho bạn trên trình duyệt này.',
+    },
+  },
+  copyOfRole: '{{name}} (copy)',
+  selectRole: 'Select a role',
+  duplicateRole: 'Duplicate as new role',
+  discardChanges: 'Discard changes',
+  unrestrictedRole: 'All permissions',
+  openPage: 'Open page',
+  escalation: {
+    roles:
+      'Anyone who can create or change roles can give any role, including their own, any permission. The server does not limit them to the permissions they hold, so grant this only to trusted administrators.',
+    users:
+      'Assigning roles gives users everything those roles allow, including administrator roles. Grant it only to trusted administrators.',
+  },
+  permissionEditor: {
+    menusTab: 'Page access',
+    objectsTab: 'Operations',
+    settingsTab: 'System settings',
+    tabCount: '{{count}} / {{total}}',
+    noMenus: 'No pages',
+    emptyPage:
+      '“{{menu}}” is open to this role, but it cannot view {{object}} yet, so the page opens empty.',
+    openView: 'Turn on “{{action}}”',
+    opensWith: 'Shown with “{{action}}”',
+    attention_one: '{{count}} page needs attention',
+    attention_other: '{{count}} pages need attention',
+    objects: 'Operations',
+    search: 'Search objects or operations',
+    clearSearch: 'Clear search',
+    noResults: 'No matching objects or operations',
+    empty:
+      'This application declares no operations yet. Operations such as “View customers” are declared when a business feature is built, and then show here to be turned on with a data scope.',
+    objectEnabled: '{{enabled}} of {{total}} on',
+    objectOff: 'Off',
+    enableAll: 'Bật tất cả',
+    viewOnly: 'Chỉ xem',
+    disableAll: 'Tắt tất cả',
+    sameAsView: 'Same as view ({{scope}})',
+    sameAsObjectView: 'Same as {{object}} view ({{scope}})',
+    needsView: 'Needs {{object}} view',
+    scopeFor: 'Data scope of {{action}}',
+    scopeForSlot: '{{action}}: {{scope}}',
+    managed: 'Managed by the application',
+    unrestrictedTitle: 'All permissions (unrestricted)',
+    unrestrictedDescription:
+      'This role opens every page and performs every operation on all data, including pages and operations added later. There is nothing to set.',
+    confirmDisable_one:
+      'Turning off {{actions}} also turns off {{dependents}}, which needs it.',
+    confirmDisable_other:
+      'Turning off {{actions}} also turns off {{dependents}}, which need it.',
+    confirm: 'Turn off',
+    dismiss: 'Dismiss',
+    noticeScopeReset_one:
+      '{{actions}} now follows the view scope ({{view}}) again.',
+    noticeScopeReset_other:
+      '{{actions}} now follow the view scope ({{view}}) again.',
+    noticeAutoEnabled: 'Also turned on {{actions}}, which this needs.',
+    noticeStaysOff: '{{action}} stays off.',
+    noticeTurnOnFirst_one:
+      'It needs {{actions}}, which is never turned on automatically. Turn it on first.',
+    noticeTurnOnFirst_other:
+      'It needs {{actions}}, which are never turned on automatically. Turn them on first.',
+    noticeManagedRequirement_one:
+      'It needs {{actions}}, which is managed by the application and cannot be turned on here.',
+    noticeManagedRequirement_other:
+      'It needs {{actions}}, which are managed by the application and cannot be turned on here.',
+    noticeManagedDependent_one:
+      'Nothing was turned off: {{actions}} is managed by the application and needs it.',
+    noticeManagedDependent_other:
+      'Nothing was turned off: {{actions}} are managed by the application and need it.',
+  },
+};
+export default settings;
