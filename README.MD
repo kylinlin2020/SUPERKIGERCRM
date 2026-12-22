@@ -23,6 +23,61 @@
   <strong>English</strong> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/README.zh-TW.md">繁體中文</a> · <a href="docs/README.ja-JP.md">日本語</a> · <a href="docs/README.ko-KR.md">한국어</a> · <a href="docs/README.de-DE.md">Deutsch</a> · <a href="docs/README.fr-FR.md">Français</a> · <a href="docs/README.es-ES.md">Español</a> · <a href="docs/README.pt-BR.md">Português</a> · <a href="docs/README.ru-RU.md">Русский</a> · <a href="docs/README.id-ID.md">Bahasa Indonesia</a> · <a href="docs/README.vi-VN.md">Tiếng Việt</a>
 </p>
 
+> **SUPERKIGER CRM** is a fork of [NocoCRM](https://github.com/nocobase/NocoCRM) built on NocoBase 3, customized for foreign-trade sales. The upstream documentation follows below.
+> **SUPERKIGER CRM** 是基于 NocoCRM 的二次开发版本，面向外贸业务场景；上游说明保留在下方。
+
+仓库：https://github.com/kylinlin2020/SUPERKIGERCRM
+
+## SUPERKIGER 二开清单
+
+### 品牌与界面
+- SUPERKIGER 字标（亮/暗自适应）与 K 方标；界面标题改为 **KigerCRM**，页脚显示 `KigerCRM v…`
+- 启用知识库与浏览器推送插件，个人设置新增「浏览器推送」
+
+### 多币种与汇率
+- 新增本位币、汇率设置与汇率历史记录
+- 每日 09:00 自动抓取中国银行现汇买入价（www.boc.cn），支持手动「立即同步」，保留 4 位小数
+- 商机、报表、统计、工作台与汇总支持本位币折算（缺汇率的币种单独标记）
+
+### 产品与库存
+- 产品目录实体：SKU、规格、HS 编码、单位、币种、单价、描述、启用状态与库存数量
+- 单据行可选择产品，自动带出名称、单价与 HS 编码
+- 交货单「发货」扣减库存：同产品多行聚合、行锁、防负库存、幂等，库存不足整单回滚
+
+### 销售单据（单证）
+- 9 种类型：报价单 QT、形式发票 PI、商业发票 CI、装箱单 PL、销售合同 SC、销售订单 SO、交货单 DN、原产地证 CO、收款收据 RC
+- 行项目校验与金额重算、自动编号、状态机、审批期间锁定、单据转换链（`originDocumentId`）
+- 卖方抬头、银行信息、运输信息、原产国、贸易术语（Incoterms 2020）与付款方式
+
+### 打印与 PDF
+- A4 HTML 打印页与 pdfmake PDF（`/print`、`/print.pdf`）
+- 12 种语言标签、按语言选择中文/韩文字体、粗体、rejected/expired 水印
+- 文件名含类型、编号与客户名（中文走 `filename*`）
+
+### 审批
+- 单据提交审批（幂等键、并发守卫、只允许当前审批回写）
+- 审批结果回写单据状态（accepted / rejected / draft）
+- 超期未决审批自动撤回并过期单据
+
+### 邮件、WhatsApp 与 AI
+- AI 邮件草稿回复、消息翻译（邮件与 WhatsApp）
+- AI 计划可携带单证 PDF 发送邮件
+- 新增 `whatsapp.send` 计划步骤：草稿预览、人工确认后发送
+- 新增 `POST /api/translate`、`POST /api/mail/draft`
+
+### 收款
+- 收款实体与单据结算：已收/未收、部分/结清/超额、异币种折算
+- 收款一键生成收据，收款变化同步收据快照
+
+### 权限、安全与运维
+- 新实体权限迁移、删除保护与引用行锁、并发审批防护
+- 附件清理改为磁盘优先，新增备份核对命令 `pnpm nocobase app files check`
+- 事务死锁/序列化失败有界重试
+
+### 其他
+- 金额统一两位小数舍入
+- 大量新增测试（服务端逻辑与前端组件）
+
 NocoCRM is an open-source B2B sales CRM built on [NocoBase](https://www.nocobase.com). It comes with 7 sales agents and integrates your email and WhatsApp: following up on leads and opportunities, replying to messages right away, and reviewing approvals with you. Agents suggest; you decide.
 
 https://github.com/user-attachments/assets/b251f2d2-ed55-43e8-8526-507c1130eb5c
